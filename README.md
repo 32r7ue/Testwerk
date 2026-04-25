@@ -1140,16 +1140,23 @@ Testwerk/
 
 ## Getting Started
 
-### Prerequisites
+Schau dir auch die Project structure an damit du weißt wo in etwa was liegt.
+
+### Prerequisites 
+-> Programme die installiert sein müssen um das resporitory zu bearbeiten (just ask gemini how to install them/what that is)
+
 - Node.js v20+ (LTS recommended)
 - npm v10+
 - Git
+- antigravity bzw ai mit zugriff auf dateipfad:
 
-//+ @jan du kannst dir entweder antigravity downloaden+codex extension downloaden (like me just with codex inst. of claude) oder codex direkt in der desktop version nutzen
+-> du kannst dir entweder antigravity downloaden+codex extension downloaden (like me just with codex inst. of claude) oder codex direkt in der desktop version nutzen
 or you can decide what you want to use, entweder claude code, gemini oder codex. claude c kannst du nicht benutzen ohne zu bezahlen und gemini ist eig auch trash im free mode (du kannst halt irg 2 messages senden). Codex hat eig ziemlich gute limits im free tier selbst mit gpt 5.4, hab ich btw für blender genutzt
 
+um commands zu installieren frag am besten gemini der dir schritt für schritt sagt was du machen musst, dann kannst du ihm terminal outputs zurückgeben und er sagt dir ob es passt.
+
 ### Setup
-//@jan: ausführen im terminal
+-> teilweise musst du terminal commands ausführen um zb bearbeiteten code mit github zu syncen. Beim ersten mal musst du das Testwerk repository lokal auf dem pc speichern/klonen. Diese commands musst du dann im Terminal ausführen. I am not 100% sure if that is exactely the same on linux/windows (ask ai if it doesnt work)
 
 ```bash
 git clone https://github.com/32r7ue/Testwerk.git
@@ -1157,16 +1164,19 @@ cd Testwerk
 npm install
 ```
 
-### Development
+youtube vid über github: https://www.youtube.com/watch?v=a9u2yZvsqHA (ignoriere den den zweiten teil on how man installiert)
+
+### Development  
+->brauchst du erstmal noch nicht, für später aber wichtig
 
 ```bash
 npm run dev          # start all dev servers
 npm run build        # build all packages
-npm run lint         # TypeScript type-check all packages
 npm run test         # run tests
 ```
 
 ### First time working on this codebase
+-> die datei wo quasi das spezielle twk dateiformat definiert ist, du musst hier nichts machen
 
 Start with `packages/document-model/src/index.ts`. This file defines the complete TypeScript type system for the `.twk` document format. Every other package imports from here. Understanding these types is understanding the product.
 
@@ -1174,8 +1184,10 @@ Start with `packages/document-model/src/index.ts`. This file defines the complet
 
 ## Branching and Contribution Guidelines (GitHub)
 
-//@jan: du kannst entweder diese commands im terminal (like me) nutzen oder du machst es in antigrav direkt, but idk if you can do all of those there, irgendwo unter "source control"
+-> Es gibt verschiedene möglichkeiten den code von github zu bekommen und zu committen. Du kannst entweder commands im terminal (like me) nutzen oder du machst es in antigrav direkt, but idk if you can do all of those there, irgendwo unter "source control"
 
+Das Testwerk repository ist aufgeteilt unter main und develop. main ist quasi die endversion wo alles stabil läuft, so wie es nutzer auch downloaden. Develop ist als default branch gesetzt (du kannst zwischen branches oben links wechseln, lass es einfach wie es gerade ist). Main wirst du erstmal nicht benutzen, du erstellst branches direkt aus develop und mergest sie dann dort auch wieder (mit einem pull request den ich auch zustimmen kann). Du musst eig für jede größere sache die du implementierst erst eine feature branch erstellen und dann mergen. Kleine sachen wie änderungen in claude/agents/readme.md kannst du auch direkt ohne extra branch comitten. Bereits comittete änderungen kannst du in github direkt über allen dateien mit einem klick ansehen. Du solltest docs: readme.md änderung mit anweisungen für jan als letzten commit sehen.
+ Ein commit bedeutet nicht das du nichtmehr zu einer alten version wechseln kannst, es ist aktualisiert quasi nur deinen lokal bearbeiteten code mit github.
 
 ### Branch model
 
@@ -1189,8 +1201,10 @@ main          → stable, always working, what users download
 
 ### Daily workflow
 
+-> diese commands musst du basically dauernd ausführen wenn du das alle code änderungen über das terminal commitest. Frag gemini wie etwas genau funktioniert/welche commands du benutzen kannst...
+
 ```bash
-# Always start from develop
+# Always start from develop -> du holst dir quasi die aktuellste version aus der cloud (github) mit der du weitercodest.
 git checkout develop
 git pull
 
@@ -1205,7 +1219,9 @@ git push origin feature/your-feature
 ```
 
 ### Commit message convention 
-//@jan schreibe die pls per hand und nicht mit agents sodass du auch weißt was du eig commitest
+bei github kannst du immer auf vorherige versionen zurückgreifen. damit man auch genau weiß was eine codeänderung gemacht hat speichert man eine art beschreibung für jeden commit ein. Dazu gibt es unterschiedliche arten von änderungen zu was diese änderung gehört. (unten die tabelle) Ein möglicher commit sieht dann zb so aus im terminal: git commit -m "docs: aktualisierung der nutzerbasis in readme.md"
+
+//@jan schreibe die pls auch per hand und nicht mit agents sodass du auch weißt was du eig commitest
 
 ```
 feat:     new feature
@@ -1217,6 +1233,7 @@ test:     adding tests
 ```
 
 ### Rules
+(Für später relevant)
 - Never commit directly to `main`
 - Never commit code you don't understand
 - Always run `npm run lint` before committing

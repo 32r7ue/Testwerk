@@ -28,11 +28,14 @@ Testwerk replaces Microsoft Word as the standard authoring tool for school exams
    - [6.12 Export Culture and Format Strategy](#612-export-culture-and-format-strategy)
 7. [Tech Stack](#tech-stack)
 8. [Platform Decisions](#platform-decisions)
-9. [AI Integration](#ai-integration)
-10. [Privacy and DSGVO](#privacy-and-dsgvo)
-11. [Project Structure](#project-structure)
-12. [Getting Started](#getting-started)
-13. [Branching and Contribution Guidelines](#branching-and-contribution-guidelines)
+9. [Pricing Model](#pricing-model)
+10. [AI Integration](#ai-integration)
+11. [Security](#security)
+12. [Stability and Reliability](#stability-and-reliability)
+13. [Privacy and DSGVO](#privacy-and-dsgvo)
+14. [Project Structure](#project-structure)
+15. [Getting Started](#getting-started)
+16. [Branching and Contribution Guidelines](#branching-and-contribution-guidelines)
 
 ---
 
@@ -583,11 +586,51 @@ This mirrors the established Word/PowerPoint paradigm and requires no behavior c
 
 ---
 
+## Pricing Model
+
+Testwerk uses a subscription model. The subscription covers access to Testwerk's features and the AI usage quota included in each tier.
+
+### Free trial — 14 days, no credit card required
+// at least some kind of free trial so the teacher can try out base functionality, whether it is only one free test gen or a limited trial about a few days or so
+
+New accounts get 14 days of full Pro access. Every feature — including AI test generation, A/B variants, and PDF export — is available without restriction during the trial. No credit card is required to start.
+
+After 14 days, the account moves to the chosen subscription tier or loses access to paid features. Existing `.twk` files remain readable and editable regardless of subscription status — teachers never lose access to their own documents.
+
+The `.twk` web preview at `testwerk.de/open` is permanently free for anyone receiving a file, with no account required. A teacher can always open and print a colleague's test in the browser without signing up.
+
+### Basic — €9.99/month
+
+- Unlimited test creation (all block types, all editor features, no AI)
+- Task database — local, full-featured, searchable
+- Import from `.docx` and `.pdf`
+- **8 full AI test generations per month** — enough for a teacher who uses AI selectively, one subject, or only for complex tests
+- Unlimited per-task AI helpers (formulate, adjust difficulty, generate solution) — these are fast and low-cost operations that don't count against the generation quota
+- All export formats
+
+
+### Pro — €19.99/month
+
+Everything in Basic, plus:
+
+- **25 full AI test generations per month** — covers most or all AI-assisted test creation across multiple subjects
+- **A/B variant generation** — mathematically equivalent alternate test versions; Pro-only because this is an exam-security feature most useful to teachers with parallel classes
+- **Semantic search in task database** — AI-powered search ("show me oxidation tasks with fill-in-the-blank for Klasse 9"); standard keyword search is available on all tiers
+- Priority support
+
+### Pricing notes
+
+- Monthly/or annual  billing with a slight discount for annual billing
+- AI generation counts reset on the first of each month. Unused generations do not roll over.
+- "Full AI test generation" = one complete test generated from uploaded materials via the AI. Per-task helpers (formulate, vary, solve, diagram) are not counted against this quota.
+- Schools and Fachschaften interested in site licenses: contact us. Bulk pricing exists for 5+ teachers at the same school.
+
+---
+
 ## AI Integration
 
 **API architecture:**
-API calls are made from the backend (main process or server-side), never directly from the browser/renderer. This keeps API keys secure and prevents exposure in client-side code. Model selection based on price/performance tradeoffs.
-
+API calls are made from the backend (main process or server-side), never directly from the browser/renderer. This keeps API keys secure and prevents exposure in client-side code. 
 **Diagram generation:**
 SVG output requested via structured JSON schema, rendered directly in the app — no external image hosting.
 
@@ -602,6 +645,455 @@ SVG output requested via structured JSON schema, rendered directly in the app �
 - Select copyrighted images from the web
 - Auto-submit or publish anything without teacher review
 - Store uploaded content beyond the duration of the API call
+
+### Who holds the API key
+
+Testwerk holds one Anthropic API key for all users. Teachers never create an AI provider account, never see a key, and never pay Anthropic directly. The subscription fee covers everything.
+
+`.env` files are listed in `.gitignore` at the root. API keys are never hardcoded in any file, never committed to any branch, never logged.
+
+### Provider
+
+**Anthropic Claude, exclusively.**
+
+The decision to use a single provider is intentional. One API means one integration, one data processing agreement (DSGVO-relevant), one billing relationship, and one set of model behavior guarantees. Multi-provider switching is not a planned feature and should not be built into the architecture prematurely.
+
+### Model selection by task
+
+Two models are used, selected automatically by the AI relay layer based on task type. Teachers never see or configure this.
+
+| Task | Model | Rationale |
+|---|---|---|
+| Full test generation from materials | Claude Sonnet 4.6 | Long-context PDF understanding, strong structured output, best German-language comprehension, 1M token context window |
+| Per-task helpers (formulate, vary, solve, adjust difficulty) | Claude Haiku 4.5 | Fast, low-latency, low-cost — appropriate for interactive single-task operations |
+| A/B variant generation | Claude Haiku 4.5 | Value substitution and text variation does not require heavy reasoning |
+| SVG diagram generation | Claude Haiku 4.5 | Structured format output, fast enough for inline editor use |
+
+Current pricing (April 2026, subject to change):
+
+| Model | Input (per MTok) | Output (per MTok) |
+|---|---|---|
+| Claude Sonnet 4.6 | $3.00 | $15.00 |
+| Claude Haiku 4.5 | $1.00 | $5.00 |
+
+### Cost structure
+
+A full AI test generation (teacher uploads 2–3 pages of materials, receives a complete structured test) costs approximately $0.20–$0.30 in API costs at current rates. Per-task helper calls cost approximately $0.005–$0.01 each.
+
+Prompt caching is enabled for all calls. The system prompt, JSON schema, and output format definition are cached across API calls, reducing input token costs by up to 90% on cached content.
+
+### Prompt engineering
+
+The quality of AI-generated tests in Testwerk is determined more by prompt quality than by model capability. A well-engineered prompt means every generated test comes out in the correct block structure, with valid point values, in proper German, without hallucinated content. A poorly written prompt means inconsistent output that requires manual correction — which defeats the purpose.
+
+Every AI call in Testwerk uses three layers of prompt engineering:
+
+**System prompt** — the permanent instruction set sent with every call. This defines Testwerk's identity to the model, the output format, the rules, and the constraints. Key contents:
+
+```
+- You are a German school test generation assistant for Testwerk.
+- Always output valid JSON matching the TestwerkDocument schema exactly.
+- Never invent content not present in the uploaded materials.
+- All task text must be in German unless the subject requires otherwise.
+- Point values across all TaskBlocks must sum to the requested total.
+- Never split a TaskBlock — each task must be self-contained.
+- Output only JSON. No prose before or after.
+```
+
+The system prompt is the most important engineering surface in the entire AI layer. It is never shown to teachers. It is versioned alongside the codebase.
+
+**Few-shot examples** — one or two complete examples of a correctly structured output are embedded directly in the prompt. The model pattern-matches the example format rather than guessing. This is the single most effective technique for reliable structured JSON output. A `TaskBlock` example with correct field names, a `SubTaskBlock` with correct point structure, and a valid `AnswerFieldBlock` — included as a concrete example — eliminates an entire class of format errors.
+
+**Output constraints** — explicit rules that prevent the most common failure modes, stated as imperatives in the system prompt:
+
+- "If total points cannot be distributed evenly, round the last task up."
+- "Never generate an answer field with `autoSize: true` if the task has a fixed point value under 4."
+- "Bloom taxonomy levels must be distributed — do not assign all tasks the same level."
+- "Every generated SVG diagram must be valid SVG and under 4000 characters."
+
+These are not personality instructions — they are engineering guardrails. Add one every time a failure mode is observed in testing.
+
+**What prompt engineering is not:** it is not a substitute for choosing the right model. Haiku on a complex multi-document generation task will fail regardless of prompt quality. Prompt engineering operates within the capability ceiling of the selected model. The model selection table above defines that ceiling.
+
+Prompt files live in `packages/ai/src/prompts/`. Each task type has its own prompt file. System prompts are never hardcoded inline in relay logic — they are imported as versioned strings. This makes prompt iteration possible without touching application code.
+
+### Prompt caching
+
+Every API call has two parts: content that is identical across all calls (system prompt, JSON schema, few-shot examples) and content that is unique to each call (teacher's uploaded materials, their specific request). Without caching, the API bills the static content at full rate on every single call — as if it had never seen it before.
+
+Prompt caching stores the static prefix of the request on Anthropic's infrastructure and bills subsequent reads at 10% of the normal input token rate. The first call writes the cache (billed at 125% of normal — a one-time overhead). Every call after that reads from cache at 10% for as long as the cache remains warm.
+
+**What gets cached in Testwerk:**
+
+| Content | Cached? | Reason |
+|---|---|---|
+| System prompt | Yes | Identical for every call of the same type |
+| JSON schema definition | Yes | Never changes between calls |
+| Few-shot examples | Yes | Static — same examples every time |
+| Teacher's uploaded materials | No | Different every call |
+| Teacher's specific request | No | Different every call |
+
+In practice, the system prompt and schema together are approximately 8,000–12,000 tokens. At Sonnet 4.6 rates, that's $0.024–$0.036 billed at full rate per call without caching, versus $0.0024–$0.0036 with a cache hit — a saving of ~$0.03 per call. At 100 calls per day, that's roughly $3/day or ~$90/month recovered purely from caching.
+
+**Cache TTL:** Anthropic's default cache lifetime is 5 minutes (extendable to 1 hour with the extended caching beta). If no request is made for 5 minutes, the cache expires and the next call re-writes it. For Testwerk at early scale this means caching helps most during concurrent usage — multiple teachers generating tests simultaneously share the warm cache. For isolated single calls with long gaps between them, the benefit is smaller.
+
+**Implementation:** Add `cache_control: { type: "ephemeral" }` to the system prompt and schema content blocks in the API request. The static prefix must come before the dynamic content in the message array — Anthropic caches from the beginning of the request up to the last cache-marked block.
+
+```typescript
+// packages/ai/src/relay.ts
+const messages = [
+  {
+    role: "user",
+    content: [
+      {
+        type: "text",
+        text: SYSTEM_PROMPT,
+        cache_control: { type: "ephemeral" }  // ← cached
+      },
+      {
+        type: "text",
+        text: JSON_SCHEMA,
+        cache_control: { type: "ephemeral" }  // ← cached
+      },
+      {
+        type: "text",
+        text: teacherMaterials   // ← NOT cached, fresh every call
+      },
+      {
+        type: "text",
+        text: teacherRequest     // ← NOT cached, fresh every call
+      }
+    ]
+  }
+]
+```
+
+### Ai provider criteria
+
+**DSGVO compliance:** Anthropic's policy is that uploaded content is not used for model training by default, with no opt-out required. OpenAI requires explicit opt-out configuration. Google Gemini's policy depends on Google Cloud settings and account type. For a product serving German schools operating under strict data protection requirements, Anthropic's default stance removes a configuration risk.
+
+**German-language performance:** Claude Sonnet 4.6 handles German natively and accurately, including subject-specific terminology across Gymnasium subjects (Chemie, Mathematik, Deutsch, Geschichte, etc.).
+
+**Long-context document understanding:** Full test generation requires ingesting uploaded teacher materials (textbook pages, vocabulary lists, old exams) alongside a system prompt and output schema. Claude's large effective context window processes these as a unified object rather than indexing and retrieving chunks.
+
+**Structured output reliability:** SVG diagram generation and test block JSON require the model to follow a strict format schema without deviation. Claude's instruction-following on structured output is well-suited to this.
+
+### Architecture summary
+
+```
+Teacher action in editor (Renderer)
+  → window.testwerk.generateTest(data) via Preload bridge
+    → Electron main process (Node.js)
+      → constructs API request with ANTHROPIC_API_KEY_PROD
+      → POST to api.anthropic.com/v1/messages
+        → Anthropic API
+      ← structured response
+    ← parsed result
+  ← rendered in editor as editable blocks
+```
+
+For the web version, the Electron main process is replaced by a server-side API route (Next.js or Express). The pattern is identical: the API key lives on the server, never in the browser.
+
+### Content and privacy
+
+Uploaded teacher materials (textbook pages, vocabulary lists, exam drafts) are sent to Anthropic's API during AI generation. This is the only case in which content leaves the teacher's device. It is disclosed during onboarding and again at first use of the AI tab.
+
+Teachers are advised not to include student names, grades, or other personal student data in materials uploaded to the AI.
+
+Schools operating under policies that prohibit any cloud-based AI processing can use Testwerk fully without enabling AI features. The AI tab shows a clear offline/disabled indicator. No functionality outside the AI tab is affected.
+
+### Usage limits and abuse prevention
+
+Each Testwerk account is tracked server-side for AI generation count against their subscription tier. The Electron main process (desktop) and server-side relay (web) both validate the teacher's session and remaining quota before forwarding a request to the Anthropic API. Requests that exceed the quota return a clear in-app message rather than an API error.
+
+---
+
+## Security
+
+Security in Testwerk is not a single feature — it is a property of the architecture. The decisions that matter most are already structural: the local-first data model means teacher content never reaches Testwerk's servers. The Electron process split means the renderer cannot access the filesystem or network directly. These are not defensive measures applied after the fact — they are load-bearing properties of the design.
+
+### Electron hardening
+
+The Electron main process must be configured with security flags set explicitly. These are not defaults — they must be stated in the `BrowserWindow` constructor:
+
+```typescript
+// apps/desktop/src/main/index.ts
+const win = new BrowserWindow({
+  webPreferences: {
+    nodeIntegration: false,        // renderer cannot call Node APIs directly
+    contextIsolation: true,        // preload runs in isolated context
+    sandbox: true,                 // renderer is OS-sandboxed
+    webSecurity: true,             // enforces same-origin policy
+    allowRunningInsecureContent: false,
+    preload: path.join(__dirname, '../preload/index.js'),
+  }
+})
+```
+
+`nodeIntegration: false` is the critical one. With it enabled, any XSS vulnerability in the renderer could read arbitrary files from the teacher's machine. With it disabled, the renderer is a sandboxed browser tab that can only communicate through the preload bridge.
+
+The preload bridge must expose only the minimum surface required:
+
+```typescript
+// apps/desktop/src/preload/index.ts
+contextBridge.exposeInMainWorld('testwerk', {
+  saveFile: (data: string) => ipcRenderer.invoke('file:save', data),
+  openFile: () => ipcRenderer.invoke('file:open'),
+  exportPdf: (html: string) => ipcRenderer.invoke('pdf:export', html),
+  generateTest: (payload: GeneratePayload) => ipcRenderer.invoke('ai:generate', payload),
+})
+// nothing else. no fs, no path, no shell, no require.
+```
+
+### Content Security Policy
+
+The renderer must declare a Content Security Policy that blocks inline scripts and restricts resource loading. Set this in the main process when loading the renderer:
+
+```typescript
+win.webContents.session.webRequest.onHeadersReceived((details, callback) => {
+  callback({
+    responseHeaders: {
+      ...details.responseHeaders,
+      'Content-Security-Policy': [
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'"
+      ]
+    }
+  })
+})
+```
+
+This prevents injected scripts from executing even if XSS occurs, and blocks the renderer from making unauthorized network requests.
+
+### Input sanitization
+
+The TipTap editor accepts rich text input from teachers. It must be configured with an explicit schema that only permits known-safe node and mark types. TipTap's StarterKit does this by default, but any custom extensions must be reviewed to ensure they do not pass raw HTML through.
+
+Uploaded files (for AI generation) must be validated before being passed to the AI relay:
+
+```typescript
+// apps/desktop/src/main/aiRelay.ts
+const ALLOWED_TYPES = ['application/pdf', 'text/plain', 'image/jpeg', 'image/png']
+const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20MB
+
+function validateUpload(file: UploadedFile): void {
+  if (!ALLOWED_TYPES.includes(file.mimeType)) throw new Error('Unsupported file type')
+  if (file.size > MAX_FILE_SIZE) throw new Error('File too large')
+}
+```
+
+File contents are passed to the Anthropic API as base64 data — they are never written to disk as executable files, never parsed as code, and never rendered as HTML.
+
+### Authentication and session management
+
+Testwerk accounts are authenticated via the web backend. Passwords are hashed with bcrypt (minimum cost factor 12) before storage. Plain passwords are never stored, logged, or transmitted after the initial hash. Session tokens are:
+
+- Randomly generated (minimum 32 bytes of cryptographic entropy)
+- Short-lived (expire after 30 days of inactivity)
+- Invalidated server-side on logout — not just deleted client-side
+- Transmitted only over HTTPS
+
+The desktop app stores the session token in Electron's encrypted keychain (via `keytar`), not in `localStorage` or any plaintext file.
+
+### Dependency security
+
+Every dependency is a potential attack surface. The following practices apply:
+
+`package-lock.json` is committed and used for all installs (`npm ci`, not `npm install`) in CI. This ensures exact version reproducibility and prevents supply-chain attacks that modify packages between builds.
+
+`npm audit` runs in CI on every push. Any high or critical severity vulnerability blocks the build. Dependencies are reviewed before being added — no package is added without understanding what it does.
+
+Dependabot is enabled on the GitHub repository to automatically open PRs for security updates. These are reviewed before merging, not auto-merged.
+
+### Code signing
+
+The Electron app must be code-signed before distribution:
+
+- **macOS**: signed with an Apple Developer ID certificate and notarized by Apple. Without this, Gatekeeper blocks installation on macOS 10.15+. Teachers will not debug Gatekeeper errors — they will assume the app is broken.
+- **Windows**: signed with a code-signing certificate. Without this, SmartScreen shows a "Windows protected your PC" warning on every install.
+
+Code signing is configured in `electron-builder.yml`. Certificates are stored as GitHub Actions secrets and injected at build time. They are never committed to the repository.
+
+### What Testwerk does not do
+
+Testwerk's servers never store test content, exam questions, student-related data, or uploaded materials. The only data Testwerk's infrastructure holds is account metadata (email, hashed password, subscription status, AI generation count). A breach of Testwerk's backend is therefore a breach of account metadata — not of any pedagogically or legally sensitive content. This is a deliberate architectural property and must be maintained as the product grows.
+
+---
+
+## Stability and Reliability
+
+A test editor that loses data, produces corrupted PDFs, or crashes without warning is worse than no tool at all. Testwerk's target user is a teacher working the evening before an exam — the cost of a failure at that moment is high and the trust damage is permanent. Reliability is therefore a first-class architectural requirement, not a post-launch concern.
+
+### Atomic file writes
+
+The most catastrophic failure mode is a corrupted `.twk` file — the teacher's test is unrecoverable and the editor has destroyed their work. This happens when a write is interrupted midway (process crash, power loss, disk full) and the file is left in a partial state.
+
+The fix is an atomic write pattern. Never write directly to the target file:
+
+```typescript
+// packages/editor/src/fileSystem.ts
+async function saveTwk(path: string, data: Buffer): Promise<void> {
+  const tempPath = `${path}.tmp`
+  await fs.writeFile(tempPath, data)   // write to temp file first
+  await fs.rename(tempPath, path)      // atomic rename — this cannot be partial
+}
+```
+
+`fs.rename` on the same filesystem is atomic at the OS level — it either completes or doesn't happen. The original file is intact until the rename succeeds. If the process crashes during `writeFile`, the temp file is incomplete and the original is untouched.
+
+### Auto-save and crash recovery
+
+The editor auto-saves to a recovery file every 30 seconds. This is separate from the main `.twk` file and does not count as a manual save:
+
+```typescript
+// packages/editor/src/autoSave.ts
+const AUTOSAVE_INTERVAL = 30_000
+const RECOVERY_SUFFIX = '.recovery'
+
+setInterval(() => {
+  const state = store.getState().document
+  if (state.isDirty) {
+    saveToRecovery(currentFilePath + RECOVERY_SUFFIX, state)
+  }
+}, AUTOSAVE_INTERVAL)
+```
+
+On startup, if a recovery file exists alongside a `.twk` file, the app presents a recovery prompt: "Testwerk found unsaved changes from your last session. Restore them?" The teacher can restore or discard. The recovery file is deleted after a clean close.
+
+### SQLite integrity
+
+The task database uses SQLite in WAL (Write-Ahead Log) mode. WAL mode means reads never block writes and a crash during a write never corrupts the database — the incomplete transaction is simply not committed:
+
+```typescript
+// apps/desktop/src/main/database.ts
+import Database from 'better-sqlite3'
+
+const db = new Database(dbPath)
+db.pragma('journal_mode = WAL')
+db.pragma('foreign_keys = ON')
+db.pragma('synchronous = NORMAL') // faster than FULL, still crash-safe with WAL
+```
+
+All multi-step database operations are wrapped in explicit transactions. If any step fails, the entire operation rolls back:
+
+```typescript
+const insertTask = db.transaction((task: TaskBlock) => {
+  const id = db.prepare('INSERT INTO tasks ...').run(task)
+  db.prepare('INSERT INTO task_tags ...').run({ taskId: id, ...task.tags })
+  // if this throws, the INSERT above is rolled back automatically
+})
+```
+
+### Graceful degradation
+
+Core editing must work regardless of the state of external services. The Anthropic API, Testwerk's auth server, and the internet itself are all external dependencies that can fail. The editor must never fail because of them.
+
+The dependency failure matrix:
+
+| External service | Failure mode | User experience |
+|---|---|---|
+| Anthropic API | Down or rate-limited | AI tab shows clear status indicator. All editing, saving, exporting unaffected. |
+| Testwerk auth server | Unreachable | Existing sessions remain valid (token cached locally). Login/signup unavailable. |
+| Internet connection | No network | Full editor works. AI tab shows "offline". Subscription validation falls back to locally cached status. |
+| Puppeteer (PDF export) | Crash or timeout | Error message with retry option. Document is not affected. |
+
+The AI tab's offline state is a first-class UI state, not an error state. It is displayed without alarm: "KI nicht verfügbar — keine Internetverbindung." No other UI element changes.
+
+### Retry logic for external calls
+
+Transient failures (network hiccup, brief API timeout) should be invisible to the teacher. All calls to the Anthropic API and Testwerk's own backend use exponential backoff retry:
+
+```typescript
+// packages/ai/src/relay.ts
+async function callWithRetry<T>(
+  fn: () => Promise<T>,
+  maxAttempts = 3,
+  baseDelayMs = 500
+): Promise<T> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn()
+    } catch (err) {
+      if (attempt === maxAttempts) throw err
+      const delay = baseDelayMs * 2 ** (attempt - 1) // 500ms, 1000ms, 2000ms
+      await sleep(delay)
+    }
+  }
+  throw new Error('unreachable')
+}
+```
+
+Retry is appropriate for network errors and 5xx responses. It is not appropriate for 4xx errors (bad request, quota exceeded, unauthorized) — these should fail immediately and surface a clear message.
+
+### Electron auto-update strategy
+
+A broken auto-update that deploys to every teacher's machine simultaneously is the highest-severity failure mode for a desktop app. Testwerk uses a staged rollout:
+
+1. A new version is uploaded to the release server but marked as `staged: true`
+2. 5% of users receive the update in the first 24 hours
+3. If no elevated error rate is detected, the rollout expands to 50%, then 100%
+4. A rollback mechanism exists: the release server can serve the previous version to any client that reports errors
+
+Electron's auto-updater (via `electron-updater`) checks for updates on launch and again every 4 hours. Updates download silently in the background and are applied on the next launch — never forced mid-session. The teacher is shown a notification: "An update is ready. It will be applied next time you open Testwerk."
+
+The update binary is signed (same code-signing certificate as the app) and its checksum is verified before applying. An unsigned or tampered update is rejected.
+
+### Testing strategy
+
+Stability cannot be asserted — it must be measured. The test pyramid for Testwerk:
+
+**Unit tests** (Jest) — fast, isolated, run on every commit. Target: document-model type validation, grading key calculation, point summation logic, file format serialization/deserialization. These are the functions where a silent bug has the highest consequence (wrong grade calculation, corrupted file on round-trip).
+
+**Integration tests** (Jest + better-sqlite3 in-memory) — test the database layer end-to-end: insert a task, retrieve it, verify it round-trips correctly. Test the `.twk` save/load cycle: build a document in memory, serialize it, deserialize it, assert structural equality.
+
+**E2E tests** (Playwright) — test critical user paths in the actual running app. The minimum viable E2E suite covers: create a test → add a TaskBlock → set points → export to PDF → verify PDF is non-empty. This path exercises the editor, the document model, Puppeteer, and the file system in one sequence.
+
+E2E tests run in CI on every PR to `develop`. They do not run on every commit — they are slow and that is acceptable.
+
+**What is not tested:** UI pixel accuracy, exact PDF layout, AI output quality. These are tested manually during development.
+
+### Error tracking and monitoring
+
+Sentry is integrated in both the Electron main process and the renderer. Errors are captured with context (OS version, app version, which operation failed) but never with file content — teacher documents are never sent to Sentry.
+
+```typescript
+// apps/desktop/src/main/index.ts
+import * as Sentry from '@sentry/electron'
+
+Sentry.init({
+  dsn: process.env.SENTRY_DSN,
+  beforeSend(event) {
+    // strip any file content from breadcrumbs
+    delete event.extra?.documentContent
+    return event
+  }
+})
+```
+
+The web version's AI relay has uptime monitoring (via UptimeRobot or similar) that alerts within 1 minute of a service outage. API cost monitoring alerts if daily Anthropic spend exceeds 150% of the rolling average — this catches runaway usage or a leaked key before it becomes a large bill.
+
+### File format versioning
+
+The `.twk` format carries a version field. When the document model changes, the version increments and a migration function runs on open:
+
+```typescript
+// packages/document-model/src/migrate.ts
+const MIGRATIONS: Record<number, (doc: unknown) => unknown> = {
+  2: migrateV1toV2,
+  3: migrateV2toV3,
+}
+
+export function migrateDocument(doc: TestwerkDocument): TestwerkDocument {
+  let current = doc
+  while (current.version < CURRENT_VERSION) {
+    const migrate = MIGRATIONS[current.version + 1]
+    if (!migrate) throw new Error(`No migration from v${current.version}`)
+    current = migrate(current) as TestwerkDocument
+  }
+  return current
+}
+```
+
+A teacher's file from version 1 opens correctly in version 3. No teacher ever sees a "file format not supported" error. Migration functions are tested explicitly — a test fixture for each old version is kept in the test suite permanently.
 
 ---
 

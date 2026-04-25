@@ -61,3 +61,13 @@ The entire system is built around `TestwerkDocument` (defined in `packages/docum
 - `TextContent` (HTML), `ImageContent`, `DiagramContent` (SVG, AI-generated flag), `FormulaContent` (LaTeX), `TableContent` (rows/cols, optional input fields)
 
 All other packages (`ai`, `editor`, `export`, `ui`) will import from `@testwerk/document-model` as their shared data contract. New runtime logic should start from this model.
+
+## Agent Rules
+
+- Never commit directly to main or develop — always use a feature branch
+- Never hardcode API keys or secrets anywhere in the codebase
+- Never make AI API calls from the renderer process — always route through main process
+- Always run `npm run lint` after making changes
+- When modifying document-model/src/index.ts, flag it explicitly — everything depends on it
+- Keep commits small and focused — one thing per commit
+- Always explain what you changed and why in the commit message

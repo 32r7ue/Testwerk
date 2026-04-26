@@ -1267,6 +1267,7 @@ that makes reading it more important, not less. In 3 weeks when
 something breaks, you need to know what every line does to debug it.
 If you committed a black box, you are debugging a black box.
 
+
 ---
 
 *Private repository. All rights reserved.*

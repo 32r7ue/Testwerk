@@ -1143,20 +1143,19 @@ Testwerk/
 Schau dir auch die Project structure an damit du weißt wo in etwa was liegt.
 
 ### Prerequisites 
--> Programme die installiert sein müssen um das resporitory zu bearbeiten (just ask gemini how to install them/what that is)
 
-- Node.js v20+ (LTS recommended)
-- npm v10+
-- Git
-- antigravity bzw ai mit zugriff auf dateipfad:
+Was du brauchst (Prerequisites)
+Bevor du anfangen kannst, müssen diese Programme auf deinem PC installiert sein. Falls du nicht weißt wie, frag einfach Gemini — gib ihm den Namen des Programms und dein Betriebssystem, er führt dich Schritt für Schritt durch die Installation.
+ProgrammWofürNode.js v20+ (LTS)Führt den JavaScript-Code ausnpm v10+Installiert Pakete/Abhängigkeiten (kommt mit Node)GitVersionskontrolle — synchronisiert deinen Code mit GitHubKI mit DateizugriffZum Schreiben und Erklären von Code
+Welche KI nutzen? Du hast drei Optionen:
 
--> du kannst dir entweder antigravity downloaden+codex extension downloaden (like me just with codex inst. of claude) oder codex direkt in der desktop version nutzen
-or you can decide what you want to use, entweder claude code, gemini oder codex. claude c kannst du nicht benutzen ohne zu bezahlen und gemini ist eig auch trash im free mode (du kannst halt irg 2 messages senden). Codex hat eig ziemlich gute limits im free tier selbst mit gpt 5.4, hab ich btw für blender genutzt
+Antigravity + Codex-Extension — was ich nutze (mit Codex statt Claude)
+Codex Desktop — funktioniert auch direkt
+Claude Code / Gemini — Claude Code kostet Geld; Gemini Free ist sehr limitiert (~2 Messages). Codex hat im Free Tier gute Limits, sogar mit GPT-5.4 — hab ich auch für Blender genutzt.
 
-um commands zu installieren frag am besten gemini der dir schritt für schritt sagt was du machen musst, dann kannst du ihm terminal outputs zurückgeben und er sagt dir ob es passt.
 
-### Setup
--> teilweise musst du terminal commands ausführen um zb bearbeiteten code mit github zu syncen. Beim ersten mal musst du das Testwerk repository lokal auf dem pc speichern/klonen. Diese commands musst du dann im Terminal ausführen. I am not 100% sure if that is exactely the same on linux/windows (ask ai if it doesnt work)
+Ersteinrichtung
+Das musst du einmalig machen: das Repository auf deinen PC klonen (= lokal speichern). Öffne dein Terminal und führe diese drei Befehle nacheinander aus:
 
 ```bash
 git clone https://github.com/32r7ue/Testwerk.git
@@ -1164,10 +1163,19 @@ cd Testwerk
 npm install
 ```
 
-youtube vid über github: https://www.youtube.com/watch?v=a9u2yZvsqHA (ignoriere den den zweiten teil on how man installiert)
+Was passiert da:
 
-### Development  
-->brauchst du erstmal noch nicht, für später aber wichtig
+git clone — lädt das gesamte Projekt von GitHub herunter
+cd Testwerk — wechselt in den Projektordner
+npm install — installiert alle Pakete die das Projekt braucht
+
+
+Falls etwas nicht funktioniert: Terminal-Output kopieren, Gemini fragen.
+
+📺 GitHub-Grundlagen als Video: https://www.youtube.com/watch?v=a9u2yZvsqHA (nur den ersten Teil schauen — Installation überspringen)
+
+Entwicklung starten
+Das brauchst du erstmal noch nicht — für später aber wichtig:
 
 ```bash
 npm run dev          # start all dev servers
@@ -1175,21 +1183,16 @@ npm run build        # build all packages
 npm run test         # run tests
 ```
 
-### First time working on this codebase
--> die datei wo quasi das spezielle twk dateiformat definiert ist, du musst hier nichts machen
-
-Start with `packages/document-model/src/index.ts`. This file defines the complete TypeScript type system for the `.twk` document format. Every other package imports from here. Understanding these types is understanding the product.
-
----
+Das erste Mal im Codebase
+Die wichtigste Datei zum Verstehen ist:
+packages/document-model/src/index.ts
+Diese Datei definiert das gesamte TypeScript-Typsystem für das .twk-Dateiformat. Alle anderen Pakete importieren von hier. Du musst hier nichts ändern — aber wenn du verstehst, was hier steht, verstehst du das Produkt.
 
 ## Branching and Contribution Guidelines (GitHub)
 
--> Es gibt verschiedene möglichkeiten den code von github zu bekommen und zu committen. Du kannst entweder commands im terminal (like me) nutzen oder du machst es in antigrav direkt, but idk if you can do all of those there, irgendwo unter "source control"
-
-Das Testwerk repository ist aufgeteilt unter main und develop. main ist quasi die endversion wo alles stabil läuft, so wie es nutzer auch downloaden. Develop ist als default branch gesetzt (du kannst zwischen branches oben links wechseln, lass es einfach wie es gerade ist). Main wirst du erstmal nicht benutzen, du erstellst branches direkt aus develop und mergest sie dann dort auch wieder (mit einem pull request den ich auch zustimmen kann). Du musst eig für jede größere sache die du implementierst erst eine feature branch erstellen und dann mergen. Kleine sachen wie änderungen in claude/agents/readme.md kannst du auch direkt ohne extra branch comitten. Bereits comittete änderungen kannst du in github direkt über allen dateien mit einem klick ansehen. Du solltest docs: readme.md änderung mit anweisungen für jan als letzten commit sehen.
- Ein commit bedeutet nicht das du nichtmehr zu einer alten version wechseln kannst, es ist aktualisiert quasi nur deinen lokal bearbeiteten code mit github.
-
-### Branch model
+Das Grundprinzip
+Stell dir GitHub wie eine Cloud-Backup-Lösung für Code vor, bei der jede gespeicherte Version (= Commit) einen beschreibenden Namen hat und du jederzeit zu einer älteren Version zurückspringen kannst.
+Das Testwerk-Repository hat zwei Hauptbranches:
 
 ```
 main          → stable, always working, what users download
@@ -1199,9 +1202,14 @@ main          → stable, always working, what users download
         └── fix/answer-field-collapse
 ```
 
+Du arbeitest fast immer in develop. Für jede größere neue Funktion erstellst du einen eigenen Feature-Branch aus develop, und mergst ihn danach wieder rein (per Pull Request — ich muss dann zustimmen). Kleine Sachen wie README-Änderungen kannst du direkt in develop committen.
+
+develop ist als Default-Branch gesetzt — du musst nichts umstellen, lass es einfach so wie es ist.
+
+
 ### Daily workflow
 
--> diese commands musst du basically dauernd ausführen wenn du das alle code änderungen über das terminal commitest. Frag gemini wie etwas genau funktioniert/welche commands du benutzen kannst...
+-> diese commands musst du basically dauernd ausführen wenn du das alle code änderungen über das terminal commitest. Frag gemini wie etwas genau funktioniert/welche commands du benutzen kannst... Entweder du nutzt den Terminal dafür (universell) oder du nutzt die funktionen der ide, bei antigrabity gibt es links den source control tab, dort geht basically dasselbe. 
 
 ```bash
 # Always start from develop -> du holst dir quasi die aktuellste version aus der cloud (github) mit der du weitercodest.
@@ -1218,10 +1226,9 @@ git commit -m "feat: describe what you did"
 git push origin feature/your-feature
 ```
 
-### Commit message convention 
-bei github kannst du immer auf vorherige versionen zurückgreifen. damit man auch genau weiß was eine codeänderung gemacht hat speichert man eine art beschreibung für jeden commit ein. Dazu gibt es unterschiedliche arten von änderungen zu was diese änderung gehört. (unten die tabelle) Ein möglicher commit sieht dann zb so aus im terminal: git commit -m "docs: aktualisierung der nutzerbasis in readme.md"
+### Commit Message Convention
 
-//@jan schreibe die pls auch per hand und nicht mit agents sodass du auch weißt was du eig commitest
+Jeder Commit bekommt eine kurze Beschreibung mit einem Typ-Präfix, damit man in der History sofort sieht was eine Änderung gemacht hat.
 
 ```
 feat:     new feature
@@ -1231,13 +1238,19 @@ refactor: code restructure, no behavior change
 chore:    maintenance (dependencies, config)
 test:     adding tests
 ```
+Beispiel:
+bashgit commit -m "docs: getting started Abschnitt überarbeitet"
+git commit -m "feat: TaskBlock Drag-and-Drop implementiert"
+
+Wichtig: Schreib Commit Messages selbst von Hand — nicht von einer KI generieren lassen. Du musst wissen was du commitest.
+
 
 ### Rules
 (Für später relevant)
 - Never commit directly to `main`
 - Never commit code you don't understand
-- Always run `npm run lint` before committing
-- Always read `git diff --staged` before committing
+- (Always run `npm run lint` before committing)
+- (Always read `git diff --staged` before committing)
 - Small, focused commits over large multi-feature commits
 
 ### Before Every Commit (especially AI-written code)

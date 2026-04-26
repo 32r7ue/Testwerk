@@ -1209,7 +1209,7 @@ develop ist als Default-Branch gesetzt — du musst nichts umstellen, lass es ei
 
 ### Daily workflow
 
--> diese commands musst du basically dauernd ausführen wenn du das alle code änderungen über das terminal commitest. Frag gemini wie etwas genau funktioniert/welche commands du benutzen kannst... Entweder du nutzt den Terminal dafür (universell) oder du nutzt die funktionen der ide, bei antigrabity gibt es links den source control tab, dort geht basically dasselbe. 
+-> diese commands musst du basically dauernd ausführen wenn du das alle code änderungen über das terminal commitest. Frag gemini wie etwas genau funktioniert/welche commands du benutzen kannst... Entweder du nutzt den Terminal dafür (universell) oder du nutzt die funktionen der ide, bei antigravity gibt es links den source control tab, dort geht basically dasselbe. Für antigravity schau bei Commit Message/Branch naming Convention.
 
 ```bash
 # Always start from develop -> du holst dir quasi die aktuellste version aus der cloud (github) mit der du weitercodest.
@@ -1226,7 +1226,7 @@ git commit -m "feat: describe what you did"
 git push origin feature/your-feature
 ```
 
-### Commit Message Convention
+### Commit Message/Branch naming Convention
 
 Jeder Commit bekommt eine kurze Beschreibung mit einem Typ-Präfix, damit man in der History sofort sieht was eine Änderung gemacht hat.
 
@@ -1243,6 +1243,30 @@ bashgit commit -m "docs: getting started Abschnitt überarbeitet"
 git commit -m "feat: TaskBlock Drag-and-Drop implementiert"
 
 Wichtig: Schreib Commit Messages selbst von Hand — nicht von einer KI generieren lassen. Du musst wissen was du commitest.
+
+Beim erstellen einer neuen Branch benennt man sie ähnlich wie pull requests. (eine branch ist quasi eine abgetrennte version des codes wo do ein neues feature einbauen kannst und commits erstellt werden. nachdem das feature vollständig getestet ist wird der code wieder mit develop gemerged (pull request) und committements werden bei develop angezeigt.)
+
+```
+feature/     → neues Feature
+fix/         → Bug fix
+docs/        → nur Dokumentation
+chore/       → Wartung
+```
+
+Ein name für eine branch könnte zum beispiel so aussehen: feature/pdf-export für web version
+Wenn du ein neues feature implementieren willst gehst du eig immer so vor (im source control tab in antigravity ohne terminal commands):
+
+````
+1. pull (hole dir die aktuellste version von github auf deinen PC)
+2. check if you are in develop with checkout to...
+3.create and name a new branch with the naming convention above
+4. schreibe deinen cod
+5. wenn du einen Teil des features fertig hast/änderungen vornimmst commitest (commitement naming convention) du und pusht. Das wiederholst du solange bis das feature fertig ist. Note: beim ersten commit in einer neuen branch musst du die branch zu github publishen damit es weiß das sie existiert. (wird automatisch als warnung angezeigt)
+6. wenn das gesamte feature fertig ist erstellst du in github einen Pull request to merge into develop. (create pull request -> merge pull request) after, delete the finished and merged branch
+7. Wenn alles gemergest ist kannst du über antigravity checkout to... -> develop zurückgehen. 
+8. pull (damit du die neusten changes bekommst)
+9. zuletzt löschst du die branch auch noch lokal da sie vorher nur in github (online) gelöscht wurde.  Source control-> branch -> delete branch...
+````
 
 
 ### Rules

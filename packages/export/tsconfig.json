@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "paths": {
+      "@testwerk/document-model": ["../document-model/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

@@ -1,5 +1,6 @@
 import { defineConfig } from 'electron-vite'
 import { resolve } from 'path'
+import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   main: {
@@ -17,6 +18,11 @@ export default defineConfig({
     }
   },
   renderer: {
+    plugins: [tailwindcss()],
+    esbuild: {
+      jsx: 'automatic',
+      jsxImportSource: 'react',
+    },
     build: {
       rollupOptions: {
         input: resolve(__dirname, 'src/renderer/index.html')

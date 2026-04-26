@@ -4,5 +4,6 @@
     "rootDir": "./src",
     "types": ["node", "electron/electron"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/renderer"]
 }

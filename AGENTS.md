@@ -127,3 +127,23 @@ For multi-step tasks, state a brief plan:
 ```
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+## Cursor Cloud specific instructions
+
+### Scope
+
+Only the **Testwerk** repository (`/agent/repos/Testwerk`) is developable on Linux. The other repos (GAIT, Lucid) are iOS/macOS-only Xcode projects.
+
+### Running the development environment
+
+Commands per CLAUDE.md/README — `npm run dev`, `npm run build`, `npm run lint`, `npm run test` — all work from repo root.
+
+- `npm run dev` starts `electron-vite dev`, which launches the Electron desktop app with Vite HMR at `http://localhost:5173/`.
+- D-Bus and GPU errors in the Electron console output are expected on headless Linux (Xvfb) and are non-fatal — the app renders correctly regardless.
+- No test framework is configured yet — `npm run test` is a no-op (turbo runs dependent `build` tasks only).
+- No databases, Docker, or external services are needed.
+
+### Gotchas
+
+- The root `package.json` specifies `"packageManager": "npm@11.12.1"` but the pre-installed npm is 10.x. This works fine — just use `npm install` (not `npm ci` which would error on the mismatch).
+- Turbo emits warnings about missing `outputs` in `turbo.json` after build (safe to ignore — output globs don't match the desktop's `out/` dir).
